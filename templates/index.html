@@ -65,6 +65,51 @@
       margin-bottom: 1rem;
     }
 
+    .api-key-group {
+      margin-bottom: 1.15rem;
+    }
+    .api-key-label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+    .api-key-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .api-key-input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      padding: 0.72rem 0.9rem;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #f9fafb;
+    }
+    .api-key-input:focus {
+      outline: 2px solid #c7d2fe;
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .btn-toggle {
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      background: #f3f4f6;
+      color: var(--text);
+      padding: 0 0.95rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-toggle:hover { background: #e5e7eb; }
+    .api-key-hint {
+      margin: 0.35rem 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
     .upload-zone {
       position: relative;
       display: flex;
@@ -256,6 +301,25 @@
       <div class="alert" id="clientError" role="alert" hidden></div>
 
       <form id="uploadForm" method="POST" enctype="multipart/form-data" novalidate>
+        <div class="api-key-group">
+          <label class="api-key-label" for="apiKeyInput">Gemini API Key</label>
+          <div class="api-key-row">
+            <input
+              type="password"
+              id="apiKeyInput"
+              name="api_key"
+              class="api-key-input"
+              placeholder="Paste your Gemini API key here"
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <button type="button" class="btn-toggle" id="toggleKeyBtn">Show</button>
+          </div>
+          <p class="api-key-hint">
+            Used only for this request and never saved or shown in results. Leave blank only if <code>GEMINI_API_KEY</code> is set in <code>.env</code>.
+          </p>
+        </div>
+
         <label class="upload-zone" id="uploadZone" for="imageInput">
           <input
             type="file"
@@ -361,6 +425,8 @@
     const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
     const ALLOWED_EXTS = [".jpg", ".jpeg", ".png", ".webp"];
 
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const toggleKeyBtn = document.getElementById("toggleKeyBtn");
     const form = document.getElementById("uploadForm");
     const uploadZone = document.getElementById("uploadZone");
     const imageInput = document.getElementById("imageInput");
@@ -425,6 +491,12 @@
       previewWrap.hidden = false;
       clearBtn.hidden = false;
     }
+
+    toggleKeyBtn.addEventListener("click", () => {
+      const hidden = apiKeyInput.type === "password";
+      apiKeyInput.type = hidden ? "text" : "password";
+      toggleKeyBtn.textContent = hidden ? "Hide" : "Show";
+    });
 
     imageInput.addEventListener("change", () => {
       if (imageInput.files[0]) showPreview(imageInput.files[0]);

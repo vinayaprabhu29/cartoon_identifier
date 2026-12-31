@@ -116,9 +116,9 @@ def process_image(raw_bytes: bytes) -> bytes:
         raise ValueError("Could not process the uploaded image. Please try another photo.") from exc
 
 
-def identify_cartoon(jpeg_bytes: bytes) -> dict:
+def identify_cartoon(jpeg_bytes: bytes, api_key: str) -> dict:
     """Send processed JPEG bytes to Gemini and return a validated CartoonResult dict."""
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    api_key = api_key.strip()
     if not api_key:
         raise RuntimeError("MISSING_API_KEY")
 
@@ -154,7 +154,7 @@ def friendly_api_error(exc: Exception) -> str:
         if code == 429 or "429" in err_text or "resource_exhausted" in err_text or "quota" in err_text:
             return "Gemini free-tier limit reached (429 error). Please wait a minute and try again."
         if code in (401, 403) or "api key" in err_text or "unauthenticated" in err_text:
-            return "Invalid or unauthorized Gemini API key. Please check GEMINI_API_KEY in your .env file."
+            return "Invalid or unauthorized Gemini API key. Please check the API key you entered."
 
     network_hints = (
         "connecterror", "connectionerror", "gaierror", "network", "timeout",
@@ -210,11 +210,20 @@ def index():
         encoded = base64.b64encode(jpeg_bytes).decode("ascii")
         preview_data = f"data:image/jpeg;base64,{encoded}"
 
+        # Use the key entered on the webpage; fall back to .env if left blank
+        api_key = request.form.get("api_key", "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
+        if not api_key:
+            return render_template(
+                "index.html",
+                error="Please enter your Gemini API key before clicking Identify Cartoon.",
+                preview_data=preview_data,
+            )
+
         try:
-            result = identify_cartoon(jpeg_bytes)
+            result = identify_cartoon(jpeg_bytes, api_key)
         except RuntimeError as exc:
             if str(exc) == "MISSING_API_KEY":
-                error = "Missing API key. Please add GEMINI_API_KEY to your .env file and restart the app."
+                error = "Please enter your Gemini API key before clicking Identify Cartoon."
             else:
                 error = "Something went wrong while analyzing the image. Please try again."
         except Exception as exc:
