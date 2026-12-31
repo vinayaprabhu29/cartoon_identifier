@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cartoon Identifier</title>
+  <style>
+    :root {
+      --bg-top: #fff7e6;
+      --bg-bottom: #e8f3ff;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: linear-gradient(155deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      padding: 2rem 1rem 3rem;
+    }
+
+    .container { max-width: 800px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 1.5rem; }
+
+    .badge {
+      display: inline-block;
+      background: #eef2ff;
+      color: var(--primary);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.6rem;
+    }
+
+    h1 { margin: 0; font-size: clamp(1.9rem, 4vw, 2.4rem); font-weight: 800; }
+    .subtitle { margin: 0.45rem auto 0; max-width: 520px; color: var(--muted); line-height: 1.5; }
+
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      box-shadow: 0 12px 30px rgba(31, 41, 55, 0.08);
+      padding: 1.5rem;
+    }
+    .card + .card { margin-top: 1.25rem; }
+
+    .alert {
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      font-size: 0.94rem;
+      font-weight: 500;
+      margin-bottom: 1rem;
+    }
+
+    .upload-zone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+      border: 2px dashed #c7d2fe;
+      border-radius: 16px;
+      background: #f8faff;
+      padding: 2rem 1.25rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--primary);
+      background: #eef2ff;
+    }
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .upload-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: #e0e7ff;
+      display: grid;
+      place-items: center;
+      font-size: 1.4rem;
+    }
+    .upload-title { font-weight: 700; }
+    .upload-hint { color: var(--muted); font-size: 0.86rem; }
+
+    .preview-wrap { margin-top: 1.25rem; text-align: center; }
+    .preview-wrap[hidden] { display: none; }
+    .preview-frame {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.75rem;
+      max-width: 100%;
+    }
+    #previewImage {
+      max-width: 100%;
+      max-height: 360px;
+      border-radius: 10px;
+      object-fit: contain;
+    }
+    .file-meta { font-size: 0.84rem; color: var(--muted); }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 0.82rem 1.7rem;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.2s, opacity 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-secondary { background: #f3f4f6; color: var(--text); }
+    .btn-secondary:hover { background: #e5e7eb; }
+
+    .loading {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 0.85rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .loading.show { display: flex; }
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 3px solid #c7d2fe;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .privacy-note {
+      margin: 1rem 0 0;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+    .result-header h2 { margin: 0; font-size: 1.5rem; }
+    .result-subtitle { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.94rem; }
+
+    .pills { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .pill {
+      padding: 0.32rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill-yes { background: #eef2ff; color: var(--primary); }
+    .pill-no { background: #fef3c7; color: #92400e; }
+    .pill-high { background: #dcfce7; color: #166534; }
+    .pill-medium { background: #fef3c7; color: #92400e; }
+    .pill-low { background: #fee2e2; color: #991b1b; }
+
+    .notice {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #78350f;
+      border-radius: 12px;
+      padding: 0.95rem 1.1rem;
+      line-height: 1.5;
+    }
+    .notice strong { display: block; margin-bottom: 0.2rem; }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.8rem;
+      margin-bottom: 1rem;
+    }
+    .detail-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.8rem 0.95rem;
+    }
+    .detail-box.full { grid-column: 1 / -1; }
+    .detail-label {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+    .detail-value { font-size: 0.95rem; line-height: 1.45; word-break: break-word; }
+
+    @media (max-width: 600px) {
+      .card { padding: 1.15rem; }
+      .details-grid { grid-template-columns: 1fr; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <span class="badge">AI Visual Lookup</span>
+      <h1>Cartoon Identifier</h1>
+      <p class="subtitle">
+        Upload a JPG, PNG, or WEBP image (up to 12 MB) to identify a cartoon character and view clearly visible details.
+      </p>
+    </header>
+
+    <section class="card">
+      {% if error %}
+        <div class="alert" role="alert">{{ error }}</div>
+      {% endif %}
+      <div class="alert" id="clientError" role="alert" hidden></div>
+
+      <form id="uploadForm" method="POST" enctype="multipart/form-data" novalidate>
+        <label class="upload-zone" id="uploadZone" for="imageInput">
+          <input
+            type="file"
+            id="imageInput"
+            name="image"
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            required
+          >
+          <span class="upload-icon" aria-hidden="true">&#127912;</span>
+          <span class="upload-title">Choose an image or drag &amp; drop it here</span>
+          <span class="upload-hint">JPG, PNG, or WEBP &middot; Max 12 MB</span>
+        </label>
+
+        <div class="preview-wrap" id="previewWrap" {% if not preview_data %}hidden{% endif %}>
+          <div class="preview-frame">
+            <img id="previewImage" src="{{ preview_data or '' }}" alt="Image preview">
+            <span class="file-meta" id="fileMeta">
+              {% if preview_data %}Processed preview (resized &amp; metadata removed){% endif %}
+            </span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" id="submitBtn">Identify Cartoon</button>
+          <button type="button" class="btn btn-secondary" id="clearBtn" {% if not preview_data %}hidden{% endif %}>Clear</button>
+        </div>
+
+        <div class="loading" id="loadingText">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Analyzing your image...</span>
+        </div>
+      </form>
+
+      <p class="privacy-note">
+        Images are resized in memory, hidden metadata (including location) is removed, and photos are never permanently stored.
+      </p>
+    </section>
+
+    {% if result %}
+      <section class="card" aria-live="polite">
+        <div class="result-header">
+          <div>
+            <h2>{{ result.cartoon_name if result.is_cartoon else "Not a Cartoon" }}</h2>
+            <p class="result-subtitle">{{ result.what_it_shows }}</p>
+          </div>
+          <div class="pills">
+            <span class="pill {{ 'pill-yes' if result.is_cartoon else 'pill-no' }}">
+              Cartoon: {{ "Yes" if result.is_cartoon else "No" }}
+            </span>
+            <span class="pill pill-{{ result.confidence | lower }}">
+              Confidence: {{ result.confidence }}
+            </span>
+          </div>
+        </div>
+
+        {% if not result.is_cartoon %}
+          <div class="notice">
+            <strong>This image is not a cartoon</strong>
+            <span>{{ result.what_it_shows }}</span>
+          </div>
+        {% else %}
+          <div class="details-grid">
+            <div class="detail-box">
+              <span class="detail-label">Character Type</span>
+              <span class="detail-value">{{ result.character_type }}</span>
+            </div>
+            <div class="detail-box">
+              <span class="detail-label">Possible Origin</span>
+              <span class="detail-value">{{ result.possible_origin }}</span>
+            </div>
+            <div class="detail-box">
+              <span class="detail-label">Appearance</span>
+              <span class="detail-value">{{ result.appearance }}</span>
+            </div>
+            <div class="detail-box">
+              <span class="detail-label">Colors</span>
+              <span class="detail-value">{{ result.colors }}</span>
+            </div>
+            <div class="detail-box">
+              <span class="detail-label">Clothing</span>
+              <span class="detail-value">{{ result.clothing }}</span>
+            </div>
+            <div class="detail-box">
+              <span class="detail-label">Expressions</span>
+              <span class="detail-value">{{ result.expressions }}</span>
+            </div>
+            <div class="detail-box full">
+              <span class="detail-label">Accessories</span>
+              <span class="detail-value">{{ result.accessories }}</span>
+            </div>
+            <div class="detail-box full">
+              <span class="detail-label">Description</span>
+              <span class="detail-value">{{ result.description }}</span>
+            </div>
+          </div>
+        {% endif %}
+      </section>
+    {% endif %}
+  </main>
+
+  <script>
+    const MAX_BYTES = 12 * 1024 * 1024;
+    const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+    const ALLOWED_EXTS = [".jpg", ".jpeg", ".png", ".webp"];
+
+    const form = document.getElementById("uploadForm");
+    const uploadZone = document.getElementById("uploadZone");
+    const imageInput = document.getElementById("imageInput");
+    const previewWrap = document.getElementById("previewWrap");
+    const previewImage = document.getElementById("previewImage");
+    const fileMeta = document.getElementById("fileMeta");
+    const clientError = document.getElementById("clientError");
+    const submitBtn = document.getElementById("submitBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const loadingText = document.getElementById("loadingText");
+
+    let objectUrl = null;
+
+    function showError(msg) {
+      clientError.textContent = msg;
+      clientError.hidden = false;
+    }
+
+    function hideError() {
+      clientError.textContent = "";
+      clientError.hidden = true;
+    }
+
+    function validateFile(file) {
+      const name = file.name.toLowerCase();
+      const validExt = ALLOWED_EXTS.some((ext) => name.endsWith(ext));
+      const validType = !file.type || ALLOWED_TYPES.includes(file.type);
+      if (!validExt || !validType) {
+        return "Invalid file type. Please upload a JPG, PNG, or WEBP image.";
+      }
+      if (file.size > MAX_BYTES) {
+        return "The selected file is larger than 12 MB. Please choose a smaller image.";
+      }
+      return null;
+    }
+
+    function resetPreview() {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+      }
+      imageInput.value = "";
+      previewImage.removeAttribute("src");
+      previewWrap.hidden = true;
+      clearBtn.hidden = true;
+      fileMeta.textContent = "";
+      hideError();
+    }
+
+    function showPreview(file) {
+      hideError();
+      const err = validateFile(file);
+      if (err) {
+        resetPreview();
+        showError(err);
+        return;
+      }
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(file);
+      previewImage.src = objectUrl;
+      fileMeta.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+      previewWrap.hidden = false;
+      clearBtn.hidden = false;
+    }
+
+    imageInput.addEventListener("change", () => {
+      if (imageInput.files[0]) showPreview(imageInput.files[0]);
+    });
+
+    ["dragenter", "dragover"].forEach((ev) => {
+      uploadZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        uploadZone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((ev) => {
+      uploadZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove("dragover");
+      });
+    });
+
+    uploadZone.addEventListener("drop", (e) => {
+      const files = e.dataTransfer.files;
+      if (files && files.length > 0) {
+        const dt = new DataTransfer();
+        dt.items.add(files[0]);
+        imageInput.files = dt.files;
+        showPreview(files[0]);
+      }
+    });
+
+    clearBtn.addEventListener("click", resetPreview);
+
+    form.addEventListener("submit", (e) => {
+      hideError();
+      const file = imageInput.files[0];
+      if (!file) {
+        e.preventDefault();
+        showError("Please select a JPG, PNG, or WEBP image first.");
+        return;
+      }
+      const err = validateFile(file);
+      if (err) {
+        e.preventDefault();
+        showError(err);
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Identifying...";
+      loadingText.classList.add("show");
+    });
+  </script>
+</body>
+</html>
